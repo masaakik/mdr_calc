@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MDR Conveyor Torque Calculator - ベルトコンベヤ用モーターローラ選定計算ツール</title>
+    <meta name="description" content="ベルトコンベア用DCモーター内蔵ローラー（MDR）の必要トルク、接線力、加速度、および推奨ギヤ比を選定する高精度計算シミュレーター。">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Outfit:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        
+        <!-- SIDEBAR INPUTS PANEL -->
+        <aside class="sidebar-panel">
+            <header class="sidebar-header">
+                <div class="logo">
+                    <i class="fa-solid fa-calculator-combined shine-effect"></i>
+                    <h1>MDR CALC</h1>
+                </div>
+                <p class="subtitle">ベルトコンベヤ駆動ローラ選定計算ツール</p>
+            </header>
+
+            <div class="sidebar-scroll">
+                
+                <!-- Section 1: Conveyor Dimensions -->
+                <div class="input-section">
+                    <h3><i class="fa-solid fa-ruler-combined"></i> 1. コンベヤ寸法</h3>
+                    
+                    <div class="input-row">
+                        <div class="label-val">
+                            <label for="conv-length">コンベヤ機長 (L)</label>
+                            <span class="unit-val"><span id="conv-length-val">3.0</span> m</span>
+                        </div>
+                        <input type="range" id="conv-length" min="0.5" max="15.0" step="0.1" value="3.0">
+                    </div>
+
+                    <div class="input-row">
+                        <div class="label-val">
+                            <label for="conv-bf">フレーム内幅 (BF)</label>
+                            <span class="unit-val"><span id="conv-bf-val">500</span> mm</span>
+                        </div>
+                        <input type="range" id="conv-bf" min="200" max="1200" step="50" value="500">
+                    </div>
+
+                    <div class="input-row">
+                        <div class="label-val">
+                            <label for="conv-incline">傾斜角 (θ)</label>
+                            <span class="unit-val"><span id="conv-incline-val">0</span> °</span>
+                        </div>
+                        <input type="range" id="conv-incline" min="-15" max="25" step="1" value="0">
+                    </div>
+                </div>
+
+                <!-- Section 2: Bed and Roller Structure -->
+                <div class="input-section">
+                    <h3><i class="fa-solid fa-layer-group"></i> 2. ベッド構造 & 摩擦特性</h3>
+                    
+                    <div class="input-row toggle-row">
+                        <label>ローラーベッド構造</label>
+                        <div class="segmented-control">
+                            <input type="radio" name="bed-type" id="bed-slider" value="slider" checked>
+                            <label for="bed-slider" class="seg-btn">Slider Bed</label>
+                            <input type="radio" name="bed-type" id="bed-roller" value="roller">
+                            <label for="bed-roller" class="seg-btn">Roller Bed</label>
+                        </div>
+                    </div>
+
+                    <div class="input-row">
+                        <div class="label-val">
+                            <label for="mu-slider">搬送部 摩擦係数 (μ)</label>
+                            <span class="unit-val" id="mu-val">0.30</span>
+                        </div>
+                        <input type="range" id="mu-slider" min="0.02" max="0.60" step="0.01" value="0.30">
+                        <span class="input-hint" id="mu-hint">スライダ板とベルト間の滑り摩擦（標準: 0.25〜0.35）</span>
+                    </div>
+
+                    <div class="input-row">
+                        <div class="label-val">
+                            <label for="mu-return">戻り部 摩擦係数 (μ_ret)</label>
+                            <span class="unit-val" id="mu-return-val">0.25</span>
+                        </div>
+                        <input type="range" id="mu-return" min="0.02" max="0.60" step="0.01" value="0.25">
+                    </div>
+                </div>
+
+                <!-- Section 3: Belt Specifications -->
+                <div class="input-section">
+                    <h3><i class="fa-solid fa-ellipsis-h"></i> 3. ベルト仕様</h3>
+                    
+                    <div class="input-row">
+                        <div class="label-val">
+                            <label for="belt-weight">ベルト重量 (1mあたり)</label>
+                            <span class="unit-val"><span id="belt-weight-val">0.80</span> kg/m</span>
+                        </div>
+                        <input type="range" id="belt-weight" min="0.10" max="4.00" step="0.05" value="0.80">
+                        <span class="input-hint">※BF幅に応じて自動初期設定されます</span>
+                    </div>
+
+                    <div class="input-row">
+                        <div class="label-val">
+                            <label for="belt-thickness">ベルトの厚み (t)</label>
+                            <span class="unit-val"><span id="belt-thickness-val">2.0</span> mm</span>
+                        </div>
+                        <input type="range" id="belt-thickness" min="0.5" max="8.0" step="0.1" value="2.0">
+                    </div>
+                </div>
+
+                <!-- Section 4: Workpiece Specifications -->
+                <div class="input-section">
+                    <h3><i class="fa-solid fa-boxes-stacked"></i> 4. 搬送物仕様</h3>
+                    
+                    <div class="input-row">
+                        <div class="label-val">
+                            <label for="work-weight">最大積載質量 (総重量)</label>
+                            <span class="unit-val"><span id="work-weight-val">50.0</span> kg</span>
+                        </div>
+                        <input type="range" id="work-weight" min="1.0" max="250.0" step="1.0" value="50.0">
+                        <span class="input-hint">コンベヤ上に同時に乗るワークの最大合計重量</span>
+                    </div>
+                </div>
+
+                <!-- Section 5: Roller Specifications -->
+                <div class="input-section">
+                    <h3><i class="fa-solid fa-circle-notch"></i> 5. ローラー仕様</h3>
+                    
+                    <div class="input-row toggle-row">
+                        <label>モーター電源電圧</label>
+                        <div class="segmented-control">
+                            <input type="radio" name="motor-voltage" id="voltage-all" value="all" checked>
+                            <label for="voltage-all" class="seg-btn">すべて</label>
+                            <input type="radio" name="motor-voltage" id="voltage-24" value="24">
+                            <label for="voltage-24" class="seg-btn">24V</label>
+                            <input type="radio" name="motor-voltage" id="voltage-48" value="48">
+                            <label for="voltage-48" class="seg-btn">48V</label>
+                        </div>
+                    </div>
+
+                    <div class="input-row">
+                        <div class="label-val">
+                            <label for="roller-dia">駆動ローラー外径 (D)</label>
+                            <span class="unit-val"><span id="roller-dia-val">48.6</span> mm</span>
+                        </div>
+                        <input type="range" id="roller-dia" min="38.0" max="80.0" step="0.1" value="48.6">
+                    </div>
+
+                    <!-- Idle rollers specs -->
+                    <div class="input-row" id="idle-count-row">
+                        <div class="label-val">
+                            <label for="idle-count">アイドラ本数 (連動ローラー数)</label>
+                            <span class="unit-val"><span id="idle-count-val">0</span> 本</span>
+                        </div>
+                        <input type="range" id="idle-count" min="0" max="60" step="1" value="0">
+                        <span class="input-hint">MDRから駆動伝達される従動ローラーの本数</span>
+                    </div>
+
+                    <div class="input-row">
+                        <div class="label-val">
+                            <label for="stretch-tension">ストレッチベルト初期張力 (Fi)</label>
+                            <span class="unit-val"><span id="stretch-tension-val">0</span> N</span>
+                        </div>
+                        <input type="range" id="stretch-tension" min="0" max="150" step="5" value="0">
+                        <span class="input-hint">丸ベルトやポリVベルトによるローラー間連動張力</span>
+                    </div>
+                </div>
+
+                <!-- Section 6: Speed & Time specs -->
+                <div class="input-section">
+                    <h3><i class="fa-solid fa-gauge-high"></i> 6. 速度 & 立ち上がり時間</h3>
+                    
+                    <div class="input-row">
+                        <div class="label-val">
+                            <label for="conv-speed">コンベヤ速度 (v)</label>
+                            <span class="unit-val"><span id="conv-speed-val">30</span> m/min</span>
+                        </div>
+                        <input type="range" id="conv-speed" min="2" max="120" step="1" value="30">
+                    </div>
+
+                    <div class="input-row">
+                        <div class="label-val">
+                            <label for="acc-time">立ち上がり時間 (ta)</label>
+                            <span class="unit-val"><span id="acc-time-val">0.50</span> 秒</span>
+                        </div>
+                        <input type="range" id="acc-time" min="0.05" max="2.00" step="0.05" value="0.50">
+                        <span class="input-hint">静止状態から設定速度に達するまでの加速時間</span>
+                    </div>
+
+                    <div class="input-row">
+                        <div class="label-val">
+                            <label for="safety-factor">安全率 (SF)</label>
+                            <span class="unit-val"><span id="safety-factor-val">1.5</span> 倍</span>
+                        </div>
+                        <input type="range" id="safety-factor" min="1.0" max="3.0" step="0.1" value="1.5">
+                    </div>
+                </div>
+
+            </div>
+        </aside>
+
+        <!-- MAIN DASHBOARD CONTENT -->
+        <main class="dashboard-panel">
+            <!-- Top Summary Header Cards -->
+            <header class="dashboard-header">
+                <div class="header-title">
+                    <h2>選定計算結果ダッシュボード</h2>
+                    <p><i class="fa-solid fa-circle-info"></i> 条件変更に合わせてリアルタイムに自動再計算されます</p>
+                </div>
+                <div class="quick-stats">
+                    <div class="stat-card accent">
+                        <div class="stat-icon"><i class="fa-solid fa-bolt"></i></div>
+                        <div class="stat-data">
+                            <span class="stat-label">必要起動トルク（安全率込み）</span>
+                            <span class="stat-value" id="card-start-torque">-- <small>N·m</small></span>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon"><i class="fa-solid fa-gauge"></i></div>
+                        <div class="stat-data">
+                            <span class="stat-label">必要定格トルク（安全率込み）</span>
+                            <span class="stat-value" id="card-run-torque">-- <small>N·m</small></span>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Main dashboard scroll area -->
+            <div class="dashboard-scroll">
+                
+                <!-- Conveyor Visual Preview Panel -->
+                <div class="conveyor-preview-panel glass-panel">
+                    <div class="preview-header">
+                        <h3><i class="fa-solid fa-eye"></i> コンベヤ駆動ビジュアルプレビュー (ライブ動作)</h3>
+                        <span class="preview-mode-tag" id="preview-mode-tag">スライダベッド</span>
+                    </div>
+                    <div class="canvas-container">
+                        <canvas id="conveyor-canvas" height="150"></canvas>
+                    </div>
+                </div>
+
+                <!-- Grid Row 1: Graphical Breakdown & Details -->
+                <div class="dashboard-grid">
+                    
+                    <!-- Chart/Breakdown Card -->
+                    <div class="grid-card glass-panel" id="breakdown-card">
+                        <h3><i class="fa-solid fa-chart-bar"></i> 必要接線力（テンション）の構成内訳</h3>
+                        <div class="bar-chart-container">
+                            <div class="bar-wrapper">
+                                <span class="bar-label">定常走行摩擦力 (Frun_fric)</span>
+                                <div class="bar-track">
+                                    <div class="bar-fill" id="bar-fric" style="width: 0%"></div>
+                                </div>
+                                <span class="bar-value" id="val-bar-fric">-- N</span>
+                            </div>
+                            <div class="bar-wrapper">
+                                <span class="bar-label">傾斜リフト力 (Fslope)</span>
+                                <div class="bar-track">
+                                    <div class="bar-fill slope" id="bar-slope" style="width: 0%"></div>
+                                </div>
+                                <span class="bar-value" id="val-bar-slope">-- N</span>
+                            </div>
+                            <div class="bar-wrapper">
+                                <span class="bar-label">連動ベルト・ベアリング抗力 (Fstretch)</span>
+                                <div class="bar-track">
+                                    <div class="bar-fill stretch" id="bar-stretch" style="width: 0%"></div>
+                                </div>
+                                <span class="bar-value" id="val-bar-stretch">-- N</span>
+                            </div>
+                            <div class="bar-wrapper">
+                                <span class="bar-label">加速時の慣性力 (Facc)</span>
+                                <div class="bar-track">
+                                    <div class="bar-fill acc" id="bar-acc" style="width: 0%"></div>
+                                </div>
+                                <span class="bar-value" id="val-bar-acc">-- N</span>
+                            </div>
+                            <div class="chart-total">
+                                <div>定常時 合計接線力: <strong id="total-run-tension">-- N</strong></div>
+                                <div>起動時 合計接線力: <strong id="total-start-tension">-- N</strong></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Detailed Table Card -->
+                    <div class="grid-card glass-panel">
+                        <h3><i class="fa-solid fa-list-check"></i> 計算数値詳細</h3>
+                        <table class="results-table">
+                            <tbody>
+                                <tr>
+                                    <th>ベルト総質量 ($M_{belt}$)</th>
+                                    <td><span id="res-belt-mass">--</span> kg</td>
+                                    <td class="table-desc">ベルト周長≒機長の2倍として算出</td>
+                                </tr>
+                                <tr>
+                                    <th>総等価慣性質量 ($M_{equiv}$)</th>
+                                    <td><span id="res-equiv-mass">--</span> kg</td>
+                                    <td class="table-desc">積載物＋ベルト＋ローラー回転体慣性換算</td>
+                                </tr>
+                                <tr>
+                                    <th>ローラーピッチ円直径 ($d_{pitch}$)</th>
+                                    <td><span id="res-pitch-dia">--</span> mm</td>
+                                    <td class="table-desc">ローラー外径＋ベルト厚み ($D + t$)</td>
+                                </tr>
+                                <tr>
+                                    <th>定常運転所要動力 ($P_{run}$)</th>
+                                    <td><span id="res-run-power">--</span> W</td>
+                                    <td class="table-desc">安全率考慮前の機械必要動力</td>
+                                </tr>
+                                <tr>
+                                    <th>加速加速度 ($a$)</th>
+                                    <td><span id="res-acc-val">--</span> m/s²</td>
+                                    <td class="table-desc">設定速度に達するまでの加速度</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Grid Row 2: Model Recommendation Database -->
+                <div class="dashboard-row glass-panel">
+                    <div class="recommendation-header">
+                        <h3><i class="fa-solid fa-thumbs-up"></i> 推奨モーターローラ仕様（Senergy-Ai シリーズ基準）</h3>
+                        <span class="tag">ブラシレス24V DC / 48.6mm径</span>
+                    </div>
+                    <p class="rec-intro">ご指定のトルク・速度条件を満たすギヤ比と、その運転可能範囲を推奨します。</p>
+                    
+                    <div class="recommendations-container" id="recommendations-list">
+                        <!-- Recommendation items will be dynamically injected here -->
+                        <div class="no-recommendations">条件を入力してください</div>
+                    </div>
+                </div>
+
+                <!-- Grid Row 3: Step-by-Step Formula Output for copy-pasting -->
+                <div class="dashboard-row glass-panel">
+                    <div class="formula-header">
+                        <h3><i class="fa-solid fa-square-root-variable"></i> 技術計算書の出力（コピー用）</h3>
+                        <button id="copy-report-btn" class="btn btn-secondary"><i class="fa-solid fa-copy"></i> テキストコピー</button>
+                    </div>
+                    <textarea id="formula-report-text" readonly class="code-font" placeholder="ここに計算書が生成されます..."></textarea>
+                </div>
+
+            </div>
+        </main>
+        
+    </div>
+
+    <script src="app.js?v=2"></script>
+</body>
+</html>
